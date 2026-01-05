@@ -1,6 +1,7 @@
 import { DomRuntimeContext } from '../context/runtime';
 import { buildPatches } from '../patch/patchBuilder';
 
+
 export function flush(ctx: DomRuntimeContext) {
   const patches = [];
 
@@ -11,4 +12,14 @@ export function flush(ctx: DomRuntimeContext) {
     }
   }
   return patches;
+}
+export function scheduleFlush(ctx: DomRuntimeContext) {
+  if (ctx.flushScheduled) return;
+
+  ctx.flushScheduled = true;
+
+  queueMicrotask(() => {
+    ctx.flushScheduled = false;
+    flush(ctx);
+  });
 }

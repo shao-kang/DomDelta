@@ -1,5 +1,6 @@
 import type { Patch, SerializedNode } from '@/patch/patchTypes';
 import { DomRuntimeContext } from '@/context/runtime';
+import { takeSnapshot } from '@/dom/snapshot';
 
 export function generateFullIR(
   ctx: DomRuntimeContext,
@@ -30,6 +31,8 @@ function emitSubtree(
     parent: parentId,
     index,
     node: serializeNode(ctx, node),
+    version: ctx.patcheVersion,
+    seq: ctx.nextSequence(),
   });
 
   // 2. 递归 children
@@ -37,6 +40,8 @@ function emitSubtree(
   node.childNodes.forEach((child) => {
     emitSubtree(ctx, child, id, childIndex++, patches);
   });
+   // 同步 snapshot 初始化
+  ctx.snapshots.set(id, takeSnapshot(ctx, node));
 }
 
 function serializeNode(
@@ -50,6 +55,7 @@ function serializeNode(
     return {
       id,
       text: node.textContent ?? '',
+
     };
   }
 

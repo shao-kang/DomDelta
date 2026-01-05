@@ -1,6 +1,6 @@
 import { DomRuntimeContext } from '../context/runtime';
 import type { Patch } from './patchTypes';
-import type { NodeSnapshot } from '../dom/snapshot';
+import  {  takeSnapshot } from '../dom/snapshot';
 
 export function buildPatches(
   ctx: DomRuntimeContext,
@@ -12,31 +12,7 @@ export function buildPatches(
   return patches;
 }
 
-function snapshotNode(
-  ctx: DomRuntimeContext,
-  node: Node,
-): NodeSnapshot {
-  if (node.nodeType === ctx.Node.TEXT_NODE) {
-    return { text: node.textContent ?? '' };
-  }
 
-  const el = node as Element;
-  const attrs: Record<string, string> = {};
-  if(el.attributes) {
-    for (const { name, value } of Array.from(el.attributes)) {
-      attrs[name] = value;
-    }
-
-  }
-
-  return {
-    tag: el.localName,
-    attrs,
-    children: Array.from(el.childNodes).map((n) =>
-      ctx.nodeIds.getId(n),
-    ),
-  };
-}
 
 function walk(
   ctx: DomRuntimeContext,
@@ -45,11 +21,17 @@ function walk(
 ) {
   const id = ctx.nodeIds.getId(node);
   const prev = ctx.snapshots.get(id);
-  const next = snapshotNode(ctx, node);
+  const next = takeSnapshot(ctx, node);
 
   if (next.text !== undefined) {
     if (!prev || prev.text !== next.text) {
-      patches.push({ op: 'setText', id, text: next.text });
+      patches.push({
+        op: 'setText',
+        id,
+        text: next.text,
+        version: ctx.patcheVersion,
+        seq: ctx.nextSequence(),
+      });
     }
   }
 
@@ -61,13 +43,21 @@ function walk(
           id,
           name: k,
           value: next.attrs[k],
+          version: ctx.patcheVersion,
+          seq: ctx.nextSequence(),
         });
       }
     }
 
     for (const k in prev.attrs) {
       if (!(k in next.attrs)) {
-        patches.push({ op: 'removeAttr', id, name: k });
+        patches.push({
+          op: 'removeAttr',
+          id,
+          name: k,
+          version: ctx.patcheVersion,
+          seq: ctx.nextSequence(),
+        });
       }
     }
   }

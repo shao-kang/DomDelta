@@ -36,6 +36,10 @@ describe('linkedom 测试', () => {
 
 
 
+  queueMicrotask(() => {
+    console.log('queueMicrotask000')
+  })
+
 
   const observe = new MutationObserver(function (records) {
     console.log('mutations:')
@@ -48,6 +52,7 @@ describe('linkedom 测试', () => {
     const patches = flush(ctx)
 
 
+
     console.log(patches)
   })
   observe.observe(document.body, {
@@ -55,8 +60,16 @@ describe('linkedom 测试', () => {
     subtree: true,
     attributeOldValue: true,
   })
+
+  queueMicrotask(() => {
+    console.log('queueMicrotask-----11111')
+  })
+
   document.querySelector('#root')?.setAttribute('class', 'app')
 
+  queueMicrotask(() => {
+    console.log('queueMicrotask')
+  })
   test('dom', () => {
     expect(1).toBe(1)
   })

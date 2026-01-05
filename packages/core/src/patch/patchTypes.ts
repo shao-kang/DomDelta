@@ -13,33 +13,37 @@ export type Patch =
   | InsertNodePatch
   | RemoveNodePatch;
 
-export interface SetTextPatch {
+export interface BasePatch {
+  version: number;  // 全量或增量版本号
+  seq: number;      // 全局顺序标记
+}
+export interface SetTextPatch extends BasePatch {
   op: 'setText';
   id: number;          // NodeID
   text: string;
 }
 
-export interface SetAttrPatch {
+export interface SetAttrPatch extends BasePatch{
   op: 'setAttr';
   id: number;          // NodeID
   name: string;
   value: string;
 }
 
-export interface RemoveAttrPatch {
+export interface RemoveAttrPatch extends BasePatch{
   op: 'removeAttr';
   id: number;          // NodeID
   name: string;
 }
 
-export interface InsertNodePatch {
+export interface InsertNodePatch extends BasePatch{
   op: 'insert';
   parent: number;     // Parent NodeID
   index: number;      // childNodes index
   node: SerializedNode;
 }
 
-export interface RemoveNodePatch {
+export interface RemoveNodePatch extends BasePatch{
   op: 'remove';
   id: number;          // NodeID
 }

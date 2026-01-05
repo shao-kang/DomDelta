@@ -1,3 +1,5 @@
+import { DomRuntimeContext } from "@/context/runtime";
+
 export interface NodeSnapshot {
   tag?: string;
   text?: string;
@@ -19,4 +21,47 @@ export class SnapshotStore {
   delete(id: number) {
     this.store.delete(id);
   }
+}
+
+
+/**
+ * 从“当前 DOM 状态”生成 Snapshot
+ * - 仅用于 JS 侧 diff
+ * - Native / Rust 永远不需要
+ */
+export function takeSnapshot(
+  ctx: DomRuntimeContext,
+  node: Node,
+): NodeSnapshot {
+  // TEXT
+  if (node.nodeType === ctx.Node.TEXT_NODE) {
+    return {
+      text: node.textContent ?? '',
+    };
+  }
+
+  // ELEMENT
+  if (node.nodeType === ctx.Node.ELEMENT_NODE) {
+    const el = node as Element;
+    const attrs: Record<string, string> = {};
+
+    for (const { name, value } of Array.from(el.attributes)) {
+      attrs[name] = value;
+    }
+
+    return {
+      tag: el.tagName,
+      attrs,
+      children: Array.from(el.childNodes).map((n) =>
+        ctx.nodeIds.getId(n),
+      ),
+    };
+  }
+
+  // DOCUMENT_FRAGMENT / others
+  return {
+    children: Array.from(node.childNodes).map((n) =>
+      ctx.nodeIds.getId(n),
+    ),
+  };
 }

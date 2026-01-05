@@ -17,7 +17,7 @@
   },
   "scripts": {
     "dev": "vite",
-     "test": "vitest",
+    "test": "vitest",
     "build": "tsc && vite build"
   },
   "devDependencies": {
